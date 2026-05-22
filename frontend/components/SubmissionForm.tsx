@@ -127,14 +127,14 @@ export default function SubmissionForm({ onSubmitSuccess }: FormProps) {
     setCurrentStep(currentStep - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep(currentStep)) return;
 
     // Generate unique ID
     const profileId = `${formData.displayName.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${Date.now().toString().slice(-4)}`;
 
-    const res = submitProfile({
+    const res = await submitProfile({
       id: profileId,
       display_name: formData.displayName,
       claimed_age: formData.claimedAge,

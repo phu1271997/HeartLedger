@@ -9,15 +9,35 @@ import { Flame, ShieldAlert, Award, Search, HelpCircle, Heart, PlusCircle } from
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { userAddress, heartBalance, hasClaimedFaucet, claimStarterTokens, setUserAddress, resetStore } = useHeartLedgerStore();
+  const {
+    userAddress,
+    heartBalance,
+    hasClaimedFaucet,
+    claimStarterTokens,
+    setUserAddress,
+    resetStore,
+    isWeb3Mode,
+    web3Loading,
+    connectWallet
+  } = useHeartLedgerStore();
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [addressInput, setAddressInput] = useState(userAddress);
   const [faucetMsg, setFaucetMsg] = useState("");
+  const [loadingFaucet, setLoadingFaucet] = useState(false);
 
-  const handleClaim = () => {
-    const res = claimStarterTokens();
+  const handleClaim = async () => {
+    setLoadingFaucet(true);
+    const res = await claimStarterTokens();
     setFaucetMsg(res.message);
+    setLoadingFaucet(false);
     setTimeout(() => setFaucetMsg(""), 4000);
+  };
+
+  const handleConnectWallet = async () => {
+    const res = await connectWallet();
+    if (!res.success) {
+      alert(res.message);
+    }
   };
 
   const handleAddressSave = (e: React.FormEvent) => {
@@ -51,7 +71,7 @@ export default function Navbar() {
               HeartLedger
             </span>
             <span className="font-mono text-[9px] tracking-wider text-slate-500 uppercase leading-none mt-1">
-              GenLayer Trust Layer
+              {isWeb3Mode ? "Live GenLayer DApp" : "GenLayer Trust Layer"}
             </span>
           </div>
         </Link>
@@ -92,9 +112,10 @@ export default function Navbar() {
           {!hasClaimedFaucet ? (
             <button
               onClick={handleClaim}
-              className="hidden lg:block text-xs font-semibold px-3 py-1.5 rounded-lg bg-gradient-to-r from-pink-500/10 to-violet-500/10 hover:from-pink-500/20 hover:to-violet-500/20 border border-pink-500/20 text-pink-400 hover:text-pink-300 transition-all"
+              disabled={loadingFaucet || web3Loading}
+              className="hidden lg:block text-xs font-semibold px-3 py-1.5 rounded-lg bg-gradient-to-r from-pink-500/10 to-violet-500/10 hover:from-pink-500/20 hover:to-violet-500/20 border border-pink-500/20 text-pink-400 hover:text-pink-300 transition-all disabled:opacity-50"
             >
-              Get Faucet
+              {loadingFaucet ? "Claiming..." : "Get Faucet"}
             </button>
           ) : (
             <span className="hidden lg:block text-[10px] text-slate-600 border border-slate-800/50 px-2 py-1 rounded">
@@ -102,9 +123,17 @@ export default function Navbar() {
             </span>
           )}
 
-          {/* Wallet Address */}
+          {/* Wallet Address / Web3 Connect button */}
           <div className="relative">
-            {isEditingAddress ? (
+            {isWeb3Mode ? (
+              <div
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-500/5 border border-pink-500/20 transition-all text-xs font-mono text-pink-400"
+                title="Connected to GenLayer StudioNet via MetaMask"
+              >
+                <div className="w-1.5 h-1.5 rounded-full bg-pink-400 animate-ping" />
+                {truncateAddress(userAddress)}
+              </div>
+            ) : isEditingAddress ? (
               <form onSubmit={handleAddressSave} className="absolute right-0 top-1/2 -translate-y-1/2 flex gap-1 z-50 bg-slate-950 border border-slate-700 p-2 rounded-xl shadow-2xl">
                 <input
                   type="text"
@@ -117,14 +146,22 @@ export default function Navbar() {
                 </button>
               </form>
             ) : (
-              <button
-                onClick={() => setIsEditingAddress(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 hover:bg-slate-800/50 transition-all text-xs font-mono text-slate-300"
-                title="Click to edit simulated address"
-              >
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {truncateAddress(userAddress)}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setIsEditingAddress(true)}
+                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-850 hover:border-slate-800 text-xs font-mono text-slate-400"
+                  title="Simulated Account Address. Click to edit."
+                >
+                  {truncateAddress(userAddress)}
+                </button>
+                <button
+                  onClick={handleConnectWallet}
+                  disabled={web3Loading}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-violet-600 hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-pink-500/10"
+                >
+                  {web3Loading ? "Connecting..." : "Connect GenLayer"}
+                </button>
+              </div>
             )}
           </div>
           
